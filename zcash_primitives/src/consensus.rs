@@ -194,8 +194,105 @@ pub trait Parameters: Clone {
     fn b58_script_address_prefix(&self) -> [u8; 2];
 }
 
-mod ycash;
+#[derive(PartialEq, Eq, Copy, Clone, Debug)]
+pub struct JunoMainNetwork;
+
+memuse::impl_no_dynamic_usage!(JunoMainNetwork);
+
+pub const JUNO_MAIN_NETWORK: JunoMainNetwork = JunoMainNetwork;
+
+impl Parameters for JunoMainNetwork {
+    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] {
+        JUNO_UPGRADES_IN_ORDER
+    }
+
+    fn branch_id(&self, nu: NetworkUpgrade) -> BranchId {
+        match nu {
+            NetworkUpgrade::Overwinter => BranchId::Overwinter, // 5ba81b19
+            NetworkUpgrade::Sapling => BranchId::Sapling,       // 76b809bb
+            NetworkUpgrade::Blossom => BranchId::Blossom,       // 2bb40e60
+            NetworkUpgrade::Heartwood => BranchId::Heartwood,   // f5b9230b
+            NetworkUpgrade::Canopy => BranchId::Canopy,         // e9ff75a6
+            NetworkUpgrade::Nu5 => BranchId::Nu5,               // c2d6d0b4
+            NetworkUpgrade::Nu6 => BranchId::Nu6,               // c8e71055
+            NetworkUpgrade::Nu6_1 => BranchId::Nu6_1,           // 4dec4df0
+            #[cfg(feature = "zfuture")]
+            NetworkUpgrade::ZFuture => BranchId::ZFuture,
+            _ => unreachable!(),
+        }
+    }
+
+    fn activation_height(&self, nu: NetworkUpgrade) -> Option<BlockHeight> {
+        // According to the C++ chainparams.cpp and confirmed by getblockchaininfo:
+        // - All upgrades up to Canopy are ALWAYS_ACTIVE (block 0)
+        // - NU5 activates at block 1 (branch ID: c2d6d0b4)
+        // - NU6 activates at block 2 (branch ID: c8e71055)
+        // - NU6.1 activates at block 3 (branch ID: 4dec4df0)
+        match nu {
+            NetworkUpgrade::Overwinter => Some(BlockHeight(0)),
+            NetworkUpgrade::Sapling => Some(BlockHeight(0)),
+            NetworkUpgrade::Blossom => Some(BlockHeight(0)),
+            NetworkUpgrade::Heartwood => Some(BlockHeight(0)),
+            NetworkUpgrade::Canopy => Some(BlockHeight(0)),
+            NetworkUpgrade::Nu5 => Some(BlockHeight(1)),
+            NetworkUpgrade::Nu6 => Some(BlockHeight(2)),
+            NetworkUpgrade::Nu6_1 => Some(BlockHeight(3)), // Add NU6.1
+            NetworkUpgrade::Ycash => None,                 // Not applicable to Juno
+            #[cfg(feature = "zfuture")]
+            NetworkUpgrade::ZFuture => None,
+        }
+    }
+
+    fn coin_type(&self) -> u32 {
+        // From chainparams.cpp: keyConstants.bip44CoinType = 8133
+        8133
+    }
+
+    fn address_network(&self) -> Option<zcash_address::Network> {
+        Some(zcash_address::Network::Main)
+        //None
+    }
+
+    fn hrp_sapling_extended_spending_key(&self) -> &str {
+        // From chainparams.cpp
+        "secret-extended-key-main"
+    }
+
+    fn hrp_sapling_extended_full_viewing_key(&self) -> &str {
+        // From chainparams.cpp
+        "zxviews"
+    }
+
+    fn hrp_sapling_payment_address(&self) -> &str {
+        // From chainparams.cpp
+        "zs"
+    }
+
+    fn b58_pubkey_address_prefix(&self) -> [u8; 2] {
+        // From chainparams.cpp: {0x1C,0xB8} guarantees "t1"
+        [0x1C, 0xB8]
+    }
+
+    fn b58_script_address_prefix(&self) -> [u8; 2] {
+        // From chainparams.cpp: {0x1C,0xBD} guarantees "t3"
+        [0x1C, 0xBD]
+    }
+}
+
+// Define upgrade order for Juno Cash
+const JUNO_UPGRADES_IN_ORDER: &[NetworkUpgrade] = &[
+    NetworkUpgrade::Overwinter,
+    NetworkUpgrade::Sapling,
+    NetworkUpgrade::Blossom,
+    NetworkUpgrade::Heartwood,
+    NetworkUpgrade::Canopy,
+    NetworkUpgrade::Nu5,
+    NetworkUpgrade::Nu6,
+    NetworkUpgrade::Nu6_1,
+];
+
 mod piratechain;
+mod ycash;
 
 pub const YCASH_MAIN_NETWORK: ycash::MainNetwork = ycash::MainNetwork;
 pub const YCASH_TEST_NETWORK: ycash::TestNetwork = ycash::TestNetwork;
@@ -210,7 +307,9 @@ memuse::impl_no_dynamic_usage!(MainNetwork);
 pub const MAIN_NETWORK: MainNetwork = MainNetwork;
 
 impl Parameters for MainNetwork {
-    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] { ZCASH_UPGRADES_IN_ORDER }
+    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] {
+        ZCASH_UPGRADES_IN_ORDER
+    }
 
     fn branch_id(&self, nu: NetworkUpgrade) -> BranchId {
         match nu {
@@ -223,7 +322,7 @@ impl Parameters for MainNetwork {
             NetworkUpgrade::Nu6 => BranchId::Nu6,
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => BranchId::ZFuture,
-            _ => unreachable!()
+            _ => unreachable!(),
         }
     }
 
@@ -237,6 +336,7 @@ impl Parameters for MainNetwork {
             NetworkUpgrade::Canopy => Some(BlockHeight(1_046_400)),
             NetworkUpgrade::Nu5 => Some(BlockHeight(1_687_104)),
             NetworkUpgrade::Nu6 => Some(BlockHeight(2_726_400)),
+            NetworkUpgrade::Nu6_1 => None,
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => None,
         }
@@ -280,7 +380,9 @@ memuse::impl_no_dynamic_usage!(TestNetwork);
 pub const TEST_NETWORK: TestNetwork = TestNetwork;
 
 impl Parameters for TestNetwork {
-    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] { ZCASH_UPGRADES_IN_ORDER }
+    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] {
+        ZCASH_UPGRADES_IN_ORDER
+    }
 
     fn branch_id(&self, nu: NetworkUpgrade) -> BranchId {
         match nu {
@@ -293,7 +395,7 @@ impl Parameters for TestNetwork {
             NetworkUpgrade::Nu6 => BranchId::Nu6,
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => BranchId::ZFuture,
-            _ => unreachable!()
+            _ => unreachable!(),
         }
     }
 
@@ -307,6 +409,7 @@ impl Parameters for TestNetwork {
             NetworkUpgrade::Canopy => Some(BlockHeight(1_028_500)),
             NetworkUpgrade::Nu5 => Some(BlockHeight(1_842_420)),
             NetworkUpgrade::Nu6 => Some(BlockHeight(2_976_000)),
+            NetworkUpgrade::Nu6_1 => None,
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => None,
         }
@@ -348,7 +451,9 @@ pub struct RegtestNetwork;
 pub const REGTEST_NETWORK: RegtestNetwork = RegtestNetwork;
 
 impl Parameters for RegtestNetwork {
-    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] { ZCASH_UPGRADES_IN_ORDER }
+    fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] {
+        ZCASH_UPGRADES_IN_ORDER
+    }
 
     fn branch_id(&self, nu: NetworkUpgrade) -> BranchId {
         match nu {
@@ -361,7 +466,7 @@ impl Parameters for RegtestNetwork {
             NetworkUpgrade::Nu6 => BranchId::Nu6,
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => BranchId::ZFuture,
-            _ => unreachable!()
+            _ => unreachable!(),
         }
     }
 
@@ -375,6 +480,7 @@ impl Parameters for RegtestNetwork {
             NetworkUpgrade::Canopy => Some(BlockHeight(1)),
             NetworkUpgrade::Nu5 => Some(BlockHeight(1)),
             NetworkUpgrade::Nu6 => Some(BlockHeight(1)),
+            NetworkUpgrade::Nu6_1 => Some(BlockHeight(1)),
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => None,
         }
@@ -409,7 +515,6 @@ impl Parameters for RegtestNetwork {
     }
 }
 
-
 #[derive(PartialEq, Copy, Clone, Debug)]
 pub enum Network {
     MainNetwork,
@@ -418,15 +523,12 @@ pub enum Network {
     YCashMainNetwork,
     YCashTestNetwork,
     PirateChainMainNetwork,
+    JunoMainNetwork,
 }
 
 memuse::impl_no_dynamic_usage!(Network);
 
 impl Parameters for Network {
-    /// The network upgrades on the Zcash chain in order of activation.
-    ///
-    /// This order corresponds to the activation heights, but because Rust enums are
-    /// full-fledged algebraic data types, we need to define it manually.
     fn upgrades_in_order(&self) -> &'static [NetworkUpgrade] {
         match self {
             Network::MainNetwork => MAIN_NETWORK.upgrades_in_order(),
@@ -435,6 +537,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.upgrades_in_order(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.upgrades_in_order(),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.upgrades_in_order(),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.upgrades_in_order(),
         }
     }
 
@@ -446,6 +549,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.branch_id(nu),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.branch_id(nu),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.branch_id(nu),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.branch_id(nu),
         }
     }
 
@@ -457,6 +561,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.activation_height(nu),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.activation_height(nu),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.activation_height(nu),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.activation_height(nu),
         }
     }
 
@@ -468,6 +573,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.coin_type(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.coin_type(),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.coin_type(),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.coin_type(),
         }
     }
 
@@ -479,6 +585,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => Some(zcash_address::Network::Main),
             Network::YCashTestNetwork => Some(zcash_address::Network::Test),
             Network::PirateChainMainNetwork => Some(zcash_address::Network::Main),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.address_network(),
         }
     }
 
@@ -489,7 +596,10 @@ impl Parameters for Network {
             Network::RegtestNetwork => REGTEST_NETWORK.hrp_sapling_extended_spending_key(),
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.hrp_sapling_extended_spending_key(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.hrp_sapling_extended_spending_key(),
-            Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.hrp_sapling_extended_spending_key(),
+            Network::PirateChainMainNetwork => {
+                PIRATECHAIN_MAIN_NETWORK.hrp_sapling_extended_spending_key()
+            }
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.hrp_sapling_extended_spending_key(),
         }
     }
 
@@ -500,7 +610,10 @@ impl Parameters for Network {
             Network::RegtestNetwork => REGTEST_NETWORK.hrp_sapling_extended_full_viewing_key(),
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.hrp_sapling_extended_full_viewing_key(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.hrp_sapling_extended_full_viewing_key(),
-            Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.hrp_sapling_extended_full_viewing_key(),
+            Network::PirateChainMainNetwork => {
+                PIRATECHAIN_MAIN_NETWORK.hrp_sapling_extended_full_viewing_key()
+            }
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.hrp_sapling_extended_full_viewing_key(),
         }
     }
 
@@ -511,7 +624,10 @@ impl Parameters for Network {
             Network::RegtestNetwork => REGTEST_NETWORK.hrp_sapling_payment_address(),
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.hrp_sapling_payment_address(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.hrp_sapling_payment_address(),
-            Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.hrp_sapling_payment_address(),
+            Network::PirateChainMainNetwork => {
+                PIRATECHAIN_MAIN_NETWORK.hrp_sapling_payment_address()
+            }
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.hrp_sapling_payment_address(),
         }
     }
 
@@ -523,6 +639,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.b58_pubkey_address_prefix(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.b58_pubkey_address_prefix(),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.b58_pubkey_address_prefix(),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.b58_pubkey_address_prefix(),
         }
     }
 
@@ -534,6 +651,7 @@ impl Parameters for Network {
             Network::YCashMainNetwork => YCASH_MAIN_NETWORK.b58_script_address_prefix(),
             Network::YCashTestNetwork => YCASH_TEST_NETWORK.b58_script_address_prefix(),
             Network::PirateChainMainNetwork => PIRATECHAIN_MAIN_NETWORK.b58_script_address_prefix(),
+            Network::JunoMainNetwork => JUNO_MAIN_NETWORK.b58_script_address_prefix(),
         }
     }
 }
@@ -573,6 +691,7 @@ pub enum NetworkUpgrade {
     ///
     /// [Nu6]: https://z.cash/upgrade/nu6/
     Nu6,
+    Nu6_1,
 
     /// The ZFUTURE network upgrade.
     ///
@@ -596,6 +715,7 @@ impl fmt::Display for NetworkUpgrade {
             NetworkUpgrade::Canopy => write!(f, "Canopy"),
             NetworkUpgrade::Nu5 => write!(f, "Nu5"),
             NetworkUpgrade::Nu6 => write!(f, "Nu6"),
+            NetworkUpgrade::Nu6_1 => write!(f, "Nu6.1"),
             #[cfg(feature = "zfuture")]
             NetworkUpgrade::ZFuture => write!(f, "ZFUTURE"),
         }
@@ -671,6 +791,7 @@ pub enum BranchId {
     Nu5,
     /// The consensus rules deployed by [`NetworkUpgrade::Nu6`].
     Nu6,
+    Nu6_1,
     /// Candidates for future consensus rules; this branch will never
     /// activate on mainnet.
     #[cfg(feature = "zfuture")]
@@ -696,6 +817,7 @@ impl TryFrom<u32> for BranchId {
             0x19bd_2d2f => Ok(BranchId::YCanopy),
             0xc2d6_d0b4 => Ok(BranchId::Nu5),
             0xc8e7_1055 => Ok(BranchId::Nu6),
+            0x4dec_4df0 => Ok(BranchId::Nu6_1),
             #[cfg(feature = "zfuture")]
             0xffff_ffff => Ok(BranchId::ZFuture),
             _ => Err("Unknown consensus branch ID"),
@@ -718,6 +840,7 @@ impl From<BranchId> for u32 {
             BranchId::YCanopy => 0x19bd_2d2f,
             BranchId::Nu5 => 0xc2d6_d0b4,
             BranchId::Nu6 => 0xc8e7_1055,
+            BranchId::Nu6_1 => 0x4dec_4df0,
             #[cfg(feature = "zfuture")]
             BranchId::ZFuture => 0xffff_ffff,
         }
@@ -768,15 +891,17 @@ impl BranchId {
         let n = network_upgrades.len();
         for i in 0..n {
             let nu = network_upgrades[i];
-            let next_activation_height =
-                if i != n - 1 {
-                    params.activation_height(network_upgrades[i + 1])
-                } else {
-                    None
-                };
+            let next_activation_height = if i != n - 1 {
+                params.activation_height(network_upgrades[i + 1])
+            } else {
+                None
+            };
             let branch_id = params.branch_id(nu);
             if *self == branch_id {
-                return Some((params.activation_height(nu).unwrap(), next_activation_height))
+                return Some((
+                    params.activation_height(nu).unwrap(),
+                    next_activation_height,
+                ));
             }
         }
         None

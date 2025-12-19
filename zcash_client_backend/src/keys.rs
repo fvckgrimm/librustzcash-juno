@@ -377,7 +377,11 @@ impl UnifiedFullViewingKey {
     /// [ZIP 316]: https://zips.z.cash/zip-0316
     pub fn decode<P: consensus::Parameters>(params: &P, encoding: &str) -> Result<Self, String> {
         let (net, ufvk) = unified::Ufvk::decode(encoding).map_err(|e| e.to_string())?;
-        let expected_net = params.address_network().expect("Unrecognized network");
+
+        let expected_net = params
+            .address_network()
+            .ok_or_else(|| "Unrecognized network".to_string())?;
+
         if net != expected_net {
             return Err(format!(
                 "UFVK is for network {:?} but we expected {:?}",
